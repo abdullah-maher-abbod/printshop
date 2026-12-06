@@ -67,4 +67,10 @@ public class OrderService {
     public List<Order> findAll() {
         return orders.findAllWithDetails();
     }
+
+    @Transactional(readOnly = true)
+    public Order findDetail(Long id) {
+        return orders.findDetailById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Order not found: " + id));
+    }
 }

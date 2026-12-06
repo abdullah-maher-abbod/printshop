@@ -27,4 +27,23 @@ public class CustomerService {
                 ? customers.findAll()
                 : customers.findByNameContainingIgnoreCase(text);
     }
+
+    public Customer findById(Long id) {
+        return customers.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Customer not found: " + id));
+    }
+
+    public Customer update(Long id, Customer form) {
+        Customer existing = findById(id);
+        customers.findByEmail(form.getEmail())
+                .filter(other -> !other.getId().equals(id))
+                .ifPresent(other -> {
+                    throw new IllegalArgumentException("A customer with this email already exists");
+                });
+        existing.setName(form.getName());
+        existing.setEmail(form.getEmail());
+        existing.setPhone(form.getPhone());
+        existing.setCompany(form.getCompany());
+        return customers.save(existing);
+    }
 }
