@@ -26,4 +26,6 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             "left join fetch i.product " +
             "where o.id = :id")
     Optional<Order> findDetailById(@Param("id") Long id);
+
+    long countByStatus(OrderStatus status);
 }

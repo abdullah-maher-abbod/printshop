@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Dashboard</h1>
+        <div>
+            <small class="text-muted me-2">Updated <span id="updated">just now</span></small>
+            <button id="refresh" type="button" class="btn btn-sm btn-outline-secondary">Refresh</button>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4 col-lg-2" th:each="entry : ${summary.countsByStatus}">
+            <div class="card text-center" th:attr="data-status=${entry.key}">
+                <div class="card-body">
+                    <div class="display-6 count" th:text="${entry.value}">0</div>
+                    <div class="small text-muted" th:text="${entry.key}">STATUS</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card card-body">
+                <div class="text-muted small">Open orders (CAD)</div>
+                <div class="h3 mb-0">$<span id="open-total"
+                                            th:text="${#numbers.formatDecimal(summary.openOrdersTotal, 1, 2)}">0.00</span></div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card card-body">
+                <div class="text-muted small">Open orders (USD)</div>
+                <div class="h3 mb-0">$<span id="open-total-usd"
+                                            th:text="${summary.openOrdersTotalUsd != null} ? ${#numbers.formatDecimal(summary.openOrdersTotalUsd, 1, 2)} : 'n/a'">n/a</span></div>
+                <div class="small text-muted" th:if="${summary.cadToUsd != null}">
+                    1 CAD = <span th:text="${summary.cadToUsd}">0.71</span> USD
+                    (rate of <span th:text="${summary.rateDate}">date</span>)
+                </div>
+                <div class="small text-muted" th:if="${summary.cadToUsd == null}">
+                    Exchange rate unavailable right now.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="h5">Latest orders</h2>
+    <table class="table table-striped">
+        <thead>
+        <tr><th>#</th><th>Customer</th><th>Status</th><th>Due</th><th class="text-end">Total</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="o : ${recent}">
+            <td><a th:href="@{/orders/{id}(id=${o.id})}" th:text="${o.id}">1</a></td>
+            <td th:text="${o.customerName}">Customer</td>
+            <td th:text="${o.status}">QUOTE</td>
+            <td th:text="${o.dueDate}">2026-12-16</td>
+            <td class="text-end" th:text="${#numbers.formatDecimal(o.total, 1, 2)}">0.00</td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(recent)}">
+            <td colspan="5" class="text-muted">No orders yet.</td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script>
+    $(function () {
+        function refresh() {
+            $.getJSON('/api/dashboard', function (data) {
+                $.each(data.countsByStatus, function (status, count) {
+                    $('[data-status="' + status + '"] .count').text(count);
+                });
+                $('#open-total').text(Number(data.openOrdersTotal).toFixed(2));
+                $('#open-total-usd').text(
+                    data.openOrdersTotalUsd === null ? 'n/a' : Number(data.openOrdersTotalUsd).toFixed(2));
+                $('#updated').text(new Date().toLocaleTimeString());
+            });
+        }
+        $('#refresh').on('click', refresh);
+        setInterval(refresh, 30000);
+    });
+</script>
+</body>
+</html>
